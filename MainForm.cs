@@ -1,6 +1,7 @@
 using ultima_map_editor.Maps;
 using ultima_map_editor.Graphics;
 using ultima_map_editor.Controls;
+using ultima_map_editor.Editing;
 
 namespace ultima_map_editor
 {
@@ -17,6 +18,9 @@ namespace ultima_map_editor
 
         private bool isDirty_;
 
+        private readonly Stack<TileEdit> undoStack_ = new();
+        private readonly Stack<TileEdit> redoStack_ = new();
+
         private const int MinDrawTileSize = 16;
         private const int MaxDrawTileSize = 128;
         private const int ZoomStep = 8;
@@ -31,6 +35,9 @@ namespace ultima_map_editor
         private int panStartViewX_;
         private int panStartViewY_;
 
+        private int historyPosition_;
+        private int savedHistoryPosition_;
+
         public MainForm()
         {
             InitializeComponent();
@@ -39,7 +46,8 @@ namespace ultima_map_editor
 
             saveToolStripMenuItem.Enabled = false;
             saveAsToolStripMenuItem.Enabled = false;
-
+            redoToolStripMenuItem.Enabled = false;
+            undoToolStripMenuItem.Enabled = false;
 
             PositionMinimap();
         }
@@ -87,6 +95,13 @@ namespace ultima_map_editor
             isDirty_ = dirty;
 
             UpdateWindowTitle();
+        }
+
+        private void UpdateDirtyFromHistory()
+        {
+            SetDirty(
+                historyPosition_ !=
+                savedHistoryPosition_);
         }
 
         private void UpdateWindowTitle()
@@ -138,6 +153,15 @@ namespace ultima_map_editor
 
             ClampViewPosition();
             UpdateMinimapViewport();
+
+            undoStack_.Clear();
+            redoStack_.Clear();
+
+            historyPosition_ = 0;
+            savedHistoryPosition_ = 0;
+
+            UpdateDirtyFromHistory();
+            UpdateUndoRedoState();
 
             SetDirty(false);
 
@@ -218,6 +242,10 @@ namespace ultima_map_editor
                     filename;
 
                 SetDirty(false);
+
+                savedHistoryPosition_ = historyPosition_;
+
+                UpdateDirtyFromHistory();
 
                 UpdateWindowTitle();
 
@@ -488,7 +516,21 @@ namespace ultima_map_editor
                 worldY,
                 newTileId);
 
+            undoStack_.Push(
+            new TileEdit(
+            worldX,
+            worldY,
+            oldTileId,
+            newTileId));
+
+            // A new edit invalidates redo history.
+            redoStack_.Clear();
+
             SetDirty(true);
+            historyPosition_++;
+
+            UpdateDirtyFromHistory();
+            UpdateUndoRedoState();
 
             // Update only this pixel on the minimap.
             minimapPanel.UpdateTile(
@@ -500,6 +542,15 @@ namespace ultima_map_editor
                 $"{newTileId} (0x{newTileId:X2})";
 
             mapPanel.Invalidate();
+        }
+
+        private void UpdateUndoRedoState()
+        {
+            undoToolStripMenuItem.Enabled =
+                undoStack_.Count > 0;
+
+            redoToolStripMenuItem.Enabled =
+                redoStack_.Count > 0;
         }
 
         private void UpdateMouseCoordinates(Point mousePosition)
@@ -559,6 +610,79 @@ namespace ultima_map_editor
                 viewY_,
                 visibleColumns,
                 visibleRows);
+        }
+
+        private void Undo()
+        {
+            if (worldMap_ == null ||
+                undoStack_.Count == 0)
+            {
+                return;
+            }
+
+            TileEdit edit =
+                undoStack_.Pop();
+
+            worldMap_.SetTile(
+                edit.X,
+                edit.Y,
+                edit.OldTileId);
+
+            redoStack_.Push(edit);
+
+            minimapPanel.UpdateTile(
+                edit.X,
+                edit.Y);
+
+            SetDirty(true);
+
+            UpdateUndoRedoState();
+            historyPosition_--;
+
+            UpdateDirtyFromHistory();
+
+            statusLabel.Text =
+                $"Undo: ({edit.X}, {edit.Y}) = " +
+                $"{edit.OldTileId} (0x{edit.OldTileId:X2})";
+
+            mapPanel.Invalidate();
+        }
+
+        private void Redo()
+        {
+            if (worldMap_ == null ||
+                redoStack_.Count == 0)
+            {
+                return;
+            }
+
+            TileEdit edit =
+                redoStack_.Pop();
+
+            worldMap_.SetTile(
+                edit.X,
+                edit.Y,
+                edit.NewTileId);
+
+            undoStack_.Push(edit);
+
+            minimapPanel.UpdateTile(
+                edit.X,
+                edit.Y);
+
+            SetDirty(true);
+
+            UpdateUndoRedoState();
+
+            historyPosition_++;
+
+            UpdateDirtyFromHistory();
+
+            statusLabel.Text =
+                $"Redo: ({edit.X}, {edit.Y}) = " +
+                $"{edit.NewTileId} (0x{edit.NewTileId:X2})";
+
+            mapPanel.Invalidate();
         }
 
         private void mapPanel_MouseLeave(
@@ -785,6 +909,20 @@ namespace ultima_map_editor
             {
                 e.Cancel = true;
             }
+        }
+
+        private void undoToolStripMenuItem_Click(
+    object? sender,
+    EventArgs e)
+        {
+            Undo();
+        }
+
+        private void redoToolStripMenuItem_Click(
+    object? sender,
+    EventArgs e)
+        {
+            Redo();
         }
 
         private bool ConfirmDiscardChanges()
