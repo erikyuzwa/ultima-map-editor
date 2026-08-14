@@ -20,4 +20,18 @@ public static class WorldMapFile
 
         return new WorldMap(data);
     }
+
+    public static void Save(
+    WorldMap worldMap,
+    string filename)
+    {
+        ArgumentNullException.ThrowIfNull(worldMap);
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(
+            filename);
+
+        File.WriteAllBytes(
+            filename,
+            worldMap.ToArray());
+    }
 }

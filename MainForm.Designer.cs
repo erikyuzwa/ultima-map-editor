@@ -33,11 +33,19 @@
             menuStrip1 = new MenuStrip();
             fileToolStripMenuItem = new ToolStripMenuItem();
             openToolStripMenuItem = new ToolStripMenuItem();
+            saveToolStripMenuItem = new ToolStripMenuItem();
+            saveAsToolStripMenuItem = new ToolStripMenuItem();
             toolStripSeparator1 = new ToolStripSeparator();
             exitToolStripMenuItem = new ToolStripMenuItem();
-            mapPanel = new Controls.MapPanel();
+            mapPanel = new ultima_map_editor.Controls.MapPanel();
+            minimapPanel = new ultima_map_editor.Controls.WorldMinimapPanel();
+            tilePalettePanel = new ultima_map_editor.Controls.TilePalettePanel();
+            tileSidebarPanel = new Panel();
+            selectedTileLabel = new Label();
             statusStrip1.SuspendLayout();
             menuStrip1.SuspendLayout();
+            mapPanel.SuspendLayout();
+            tileSidebarPanel.SuspendLayout();
             SuspendLayout();
             // 
             // statusStrip1
@@ -48,7 +56,6 @@
             statusStrip1.Size = new Size(923, 22);
             statusStrip1.TabIndex = 0;
             statusStrip1.Text = "statusStrip1";
-            statusStrip1.Dock = DockStyle.Bottom;
             // 
             // statusLabel
             // 
@@ -64,11 +71,10 @@
             menuStrip1.Size = new Size(923, 24);
             menuStrip1.TabIndex = 1;
             menuStrip1.Text = "menuStrip1";
-            menuStrip1.Dock = DockStyle.Top;
             // 
             // fileToolStripMenuItem
             // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openToolStripMenuItem, toolStripSeparator1, exitToolStripMenuItem });
+            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openToolStripMenuItem, saveToolStripMenuItem, saveAsToolStripMenuItem, toolStripSeparator1, exitToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             fileToolStripMenuItem.Size = new Size(37, 20);
             fileToolStripMenuItem.Text = "&File";
@@ -79,6 +85,20 @@
             openToolStripMenuItem.Size = new Size(180, 22);
             openToolStripMenuItem.Text = "&Open";
             openToolStripMenuItem.Click += openToolStripMenuItem_Click;
+            // 
+            // saveToolStripMenuItem
+            // 
+            saveToolStripMenuItem.Name = "saveToolStripMenuItem";
+            saveToolStripMenuItem.Size = new Size(180, 22);
+            saveToolStripMenuItem.Text = "&Save";
+            saveToolStripMenuItem.Click += saveToolStripMenuItem_Click;
+            // 
+            // saveAsToolStripMenuItem
+            // 
+            saveAsToolStripMenuItem.Name = "saveAsToolStripMenuItem";
+            saveAsToolStripMenuItem.Size = new Size(180, 22);
+            saveAsToolStripMenuItem.Text = "Save &As...";
+            saveAsToolStripMenuItem.Click += saveAsToolStripMenuItem_Click;
             // 
             // toolStripSeparator1
             // 
@@ -93,63 +113,62 @@
             // 
             // mapPanel
             // 
-            mapPanel.Location = new Point(217, 27);
+            mapPanel.BackColor = Color.Black;
+            mapPanel.Controls.Add(minimapPanel);
+            mapPanel.Dock = DockStyle.Fill;
+            mapPanel.Location = new Point(150, 24);
             mapPanel.Name = "mapPanel";
-            mapPanel.Size = new Size(706, 486);
+            mapPanel.Size = new Size(773, 492);
             mapPanel.TabIndex = 2;
+            mapPanel.TabStop = true;
             mapPanel.Paint += mapPanel_Paint;
-            mapPanel.Resize += mapPanel_Resize;
-            mapPanel.MouseWheel += mapPanel_MouseWheel;
             mapPanel.MouseDown += mapPanel_MouseDown;
+            mapPanel.MouseLeave += mapPanel_MouseLeave;
             mapPanel.MouseMove += mapPanel_MouseMove;
             mapPanel.MouseUp += mapPanel_MouseUp;
-            mapPanel.MouseLeave += mapPanel_MouseLeave;
-            mapPanel.Dock = DockStyle.Fill;
-            mapPanel.BackColor = Color.Black;
-            //
+            mapPanel.MouseWheel += mapPanel_MouseWheel;
+            mapPanel.Resize += mapPanel_Resize;
+            // 
             // minimapPanel
-            //
-            minimapPanel = new Controls.WorldMinimapPanel();
+            // 
+            minimapPanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            minimapPanel.BorderStyle = BorderStyle.FixedSingle;
+            minimapPanel.Location = new Point(67, 0);
+            minimapPanel.Name = "minimapPanel";
             minimapPanel.Size = new Size(258, 258);
-            minimapPanel.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Right;
-            minimapPanel.NavigateRequested +=
-                minimapPanel_NavigateRequested;
-            mapPanel.Controls.Add(minimapPanel);
-            //
+            minimapPanel.TabIndex = 0;
+            minimapPanel.NavigateRequested += minimapPanel_NavigateRequested;
+            // 
             // tilePalettePanel
-            //
-            tilePalettePanel = new Controls.TilePalettePanel();
-            tilePalettePanel.Dock = DockStyle.Left;
-            tilePalettePanel.Width = 150;
+            // 
+            tilePalettePanel.AutoScroll = true;
             tilePalettePanel.BorderStyle = BorderStyle.FixedSingle;
-            tilePalettePanel.SelectedTileChanged +=
-                tilePalettePanel_SelectedTileChanged;
-            //
+            tilePalettePanel.Dock = DockStyle.Fill;
+            tilePalettePanel.Location = new Point(0, 28);
+            tilePalettePanel.Name = "tilePalettePanel";
+            tilePalettePanel.Size = new Size(150, 464);
+            tilePalettePanel.TabIndex = 0;
+            tilePalettePanel.SelectedTileChanged += tilePalettePanel_SelectedTileChanged;
+            // 
             // tileSidebarPanel
-            //
-            tileSidebarPanel = new Panel();
+            // 
+            tileSidebarPanel.Controls.Add(tilePalettePanel);
+            tileSidebarPanel.Controls.Add(selectedTileLabel);
             tileSidebarPanel.Dock = DockStyle.Left;
-            tileSidebarPanel.Width = 150;
-
-            selectedTileLabel = new Label();
+            tileSidebarPanel.Location = new Point(0, 24);
+            tileSidebarPanel.Name = "tileSidebarPanel";
+            tileSidebarPanel.Size = new Size(150, 492);
+            tileSidebarPanel.TabIndex = 3;
+            // 
+            // selectedTileLabel
+            // 
             selectedTileLabel.Dock = DockStyle.Top;
-            selectedTileLabel.Height = 28;
-            selectedTileLabel.TextAlign =
-                ContentAlignment.MiddleCenter;
-
-            selectedTileLabel.Text =
-                "Tile: 0 (0x00)";
-
-            tilePalettePanel.Dock =
-                DockStyle.Fill;
-
-            tileSidebarPanel.Controls.Add(
-                tilePalettePanel);
-
-            tileSidebarPanel.Controls.Add(
-                selectedTileLabel);
+            selectedTileLabel.Location = new Point(0, 0);
+            selectedTileLabel.Name = "selectedTileLabel";
+            selectedTileLabel.Size = new Size(150, 28);
+            selectedTileLabel.TabIndex = 1;
+            selectedTileLabel.Text = "Tile: 0 (0x00)";
+            selectedTileLabel.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // MainForm
             // 
@@ -167,6 +186,8 @@
             statusStrip1.PerformLayout();
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
+            mapPanel.ResumeLayout(false);
+            tileSidebarPanel.ResumeLayout(false);
             ResumeLayout(false);
             PerformLayout();
         }
@@ -184,5 +205,7 @@
 
         private Panel tileSidebarPanel;
         private Label selectedTileLabel;
+        private ToolStripMenuItem saveToolStripMenuItem;
+        private ToolStripMenuItem saveAsToolStripMenuItem;
     }
 }

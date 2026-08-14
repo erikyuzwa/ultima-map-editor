@@ -15,6 +15,8 @@ namespace ultima_map_editor
 
         private string? worldMapFilename_;
 
+        private bool isDirty_;
+
         private const int MinDrawTileSize = 16;
         private const int MaxDrawTileSize = 128;
         private const int ZoomStep = 8;
@@ -33,6 +35,12 @@ namespace ultima_map_editor
         {
             InitializeComponent();
 
+            FormClosing += MainForm_FormClosing;
+
+            saveToolStripMenuItem.Enabled = false;
+            saveAsToolStripMenuItem.Enabled = false;
+
+
             PositionMinimap();
         }
 
@@ -40,6 +48,9 @@ namespace ultima_map_editor
         object sender,
         EventArgs e)
         {
+            if (!ConfirmDiscardChanges())
+                return;
+
             using OpenFileDialog dialog = new();
 
             dialog.Title = "Open Ultima IV WORLD.MAP";
@@ -66,6 +77,32 @@ namespace ultima_map_editor
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+        }
+
+        private void SetDirty(bool dirty)
+        {
+            if (isDirty_ == dirty)
+                return;
+
+            isDirty_ = dirty;
+
+            UpdateWindowTitle();
+        }
+
+        private void UpdateWindowTitle()
+        {
+            string title = "Ultima IV Map Editor";
+
+            if (!string.IsNullOrEmpty(worldMapFilename_))
+            {
+                title +=
+                    $" - {Path.GetFileName(worldMapFilename_)}";
+            }
+
+            if (isDirty_)
+                title += " *";
+
+            Text = title;
         }
 
         private void PositionMinimap()
@@ -102,7 +139,14 @@ namespace ultima_map_editor
             ClampViewPosition();
             UpdateMinimapViewport();
 
-            Text = $"Ultima IV Map Editor - {Path.GetFileName(filename)}";
+            SetDirty(false);
+
+            saveToolStripMenuItem.Enabled = true;
+            saveAsToolStripMenuItem.Enabled = true;
+
+            UpdateWindowTitle();
+
+            //Text = $"Ultima IV Map Editor - {Path.GetFileName(filename)}";
 
             statusLabel.Text =
                 $"Loaded {Path.GetFileName(filename)} " +
@@ -135,6 +179,122 @@ namespace ultima_map_editor
                 new Ultima4TileSet(shapesFilename);
 
             tilePalettePanel.SetTileSet(tileSet_);
+        }
+
+        private static string CreateBackup(string filename)
+        {
+            string backupFilename =
+                filename + ".bak";
+
+            File.Copy(
+                filename,
+                backupFilename,
+                overwrite: true);
+
+            return backupFilename;
+        }
+
+        private bool SaveWorldMap(string filename)
+        {
+            if (worldMap_ == null)
+                return false;
+
+            try
+            {
+                string? backupFilename = null;
+
+                // Back up an existing map before overwriting it.
+                if (File.Exists(filename))
+                {
+                    backupFilename =
+                        CreateBackup(filename);
+                }
+
+                WorldMapFile.Save(
+                    worldMap_,
+                    filename);
+
+                worldMapFilename_ =
+                    filename;
+
+                SetDirty(false);
+
+                UpdateWindowTitle();
+
+                string message =
+                    $"Saved {Path.GetFileName(filename)}";
+
+                if (backupFilename != null)
+                {
+                    message +=
+                        $" - Backup: {Path.GetFileName(backupFilename)}";
+                }
+
+                statusLabel.Text =
+                    message;
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    ex.Message,
+                    "Unable to Save Map",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                return false;
+            }
+        }
+
+        private bool SaveWorldMapAs()
+        {
+            if (worldMap_ == null)
+                return false;
+
+            using SaveFileDialog dialog =
+                new();
+
+            dialog.Title =
+                "Save Ultima IV WORLD.MAP";
+
+            dialog.Filter =
+                "Ultima IV World Map (*.MAP)|*.MAP|" +
+                "All files (*.*)|*.*";
+
+            dialog.FileName =
+                string.IsNullOrEmpty(worldMapFilename_)
+                    ? "WORLD.MAP"
+                    : Path.GetFileName(worldMapFilename_);
+
+            if (!string.IsNullOrEmpty(worldMapFilename_))
+            {
+                dialog.InitialDirectory =
+                    Path.GetDirectoryName(
+                        worldMapFilename_);
+            }
+
+            if (dialog.ShowDialog(this) !=
+                DialogResult.OK)
+            {
+                return false;
+            }
+
+            return SaveWorldMap(
+                dialog.FileName);
+        }
+
+        private bool SaveCurrentWorldMap()
+        {
+            if (worldMap_ == null)
+                return false;
+
+            if (string.IsNullOrEmpty(worldMapFilename_))
+                return SaveWorldMapAs();
+
+            return SaveWorldMap(
+                worldMapFilename_);
         }
 
         private void mapPanel_Paint(
@@ -313,17 +473,31 @@ namespace ultima_map_editor
                 return;
             }
 
-            byte tileId =
+            byte newTileId =
                 tilePalettePanel.SelectedTileId;
+
+            byte oldTileId =
+                worldMap_.GetTile(worldX, worldY);
+
+            // Nothing changed.
+            if (oldTileId == newTileId)
+                return;
 
             worldMap_.SetTile(
                 worldX,
                 worldY,
-                tileId);
+                newTileId);
+
+            SetDirty(true);
+
+            // Update only this pixel on the minimap.
+            minimapPanel.UpdateTile(
+                worldX,
+                worldY);
 
             statusLabel.Text =
                 $"Tile ({worldX}, {worldY}) = " +
-                $"{tileId} (0x{tileId:X2})";
+                $"{newTileId} (0x{newTileId:X2})";
 
             mapPanel.Invalidate();
         }
@@ -587,6 +761,57 @@ namespace ultima_map_editor
             UpdateMinimapViewport();
 
             mapPanel.Invalidate();
+        }
+
+        private void saveToolStripMenuItem_Click(
+    object? sender,
+    EventArgs e)
+        {
+            SaveCurrentWorldMap();
+        }
+
+        private void saveAsToolStripMenuItem_Click(
+    object? sender,
+    EventArgs e)
+        {
+            SaveWorldMapAs();
+        }
+
+        private void MainForm_FormClosing(
+    object? sender,
+    FormClosingEventArgs e)
+        {
+            if (!ConfirmDiscardChanges())
+            {
+                e.Cancel = true;
+            }
+        }
+
+        private bool ConfirmDiscardChanges()
+        {
+            if (!isDirty_)
+                return true;
+
+            DialogResult result =
+                MessageBox.Show(
+                    this,
+                    "The WORLD.MAP has unsaved changes.\n\n" +
+                    "Would you like to save them?",
+                    "Unsaved Changes",
+                    MessageBoxButtons.YesNoCancel,
+                    MessageBoxIcon.Warning);
+
+            switch (result)
+            {
+                case DialogResult.Yes:
+                    return SaveCurrentWorldMap();
+
+                case DialogResult.No:
+                    return true;
+
+                default:
+                    return false;
+            }
         }
     }
 }
