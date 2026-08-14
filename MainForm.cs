@@ -11,6 +11,8 @@ namespace ultima_map_editor
 
         private Controls.TilePalettePanel tilePalettePanel;
 
+        private Controls.WorldMinimapPanel minimapPanel;
+
         private string? worldMapFilename_;
 
         private const int MinDrawTileSize = 16;
@@ -30,6 +32,8 @@ namespace ultima_map_editor
         public MainForm()
         {
             InitializeComponent();
+
+            PositionMinimap();
         }
 
         private void openToolStripMenuItem_Click(
@@ -64,6 +68,20 @@ namespace ultima_map_editor
             }
         }
 
+        private void PositionMinimap()
+        {
+            const int Margin = 12;
+
+            minimapPanel.Location =
+                new Point(
+                    Math.Max(
+                        Margin,
+                        mapPanel.ClientSize.Width -
+                        minimapPanel.Width -
+                        Margin),
+                    Margin);
+        }
+
         private void LoadWorldMap(string filename)
         {
             worldMap_ = WorldMapFile.Load(filename);
@@ -71,8 +89,18 @@ namespace ultima_map_editor
 
             LoadTileSet(filename);
 
+            if (tileSet_ != null)
+            {
+                minimapPanel.SetMap(
+                    worldMap_,
+                    tileSet_);
+            }
+
             viewX_ = 0;
             viewY_ = 0;
+
+            ClampViewPosition();
+            UpdateMinimapViewport();
 
             Text = $"Ultima IV Map Editor - {Path.GetFileName(filename)}";
 
@@ -252,6 +280,8 @@ namespace ultima_map_editor
 
             ClampViewPosition();
 
+            UpdateMinimapViewport();
+
             statusLabel.Text =
                 $"Map ({viewX_}, {viewY_})";
 
@@ -333,6 +363,30 @@ namespace ultima_map_editor
                 $"Zoom: {drawTileSize_}px";
         }
 
+        private void UpdateMinimapViewport()
+        {
+            if (worldMap_ == null)
+                return;
+
+            int visibleColumns =
+                Math.Max(
+                    1,
+                    mapPanel.ClientSize.Width /
+                    drawTileSize_);
+
+            int visibleRows =
+                Math.Max(
+                    1,
+                    mapPanel.ClientSize.Height /
+                    drawTileSize_);
+
+            minimapPanel.SetViewport(
+                viewX_,
+                viewY_,
+                visibleColumns,
+                visibleRows);
+        }
+
         private void mapPanel_MouseLeave(
     object? sender,
     EventArgs e)
@@ -345,6 +399,10 @@ namespace ultima_map_editor
             object? sender,
             EventArgs e)
         {
+            ClampViewPosition();
+            PositionMinimap();
+            UpdateMinimapViewport();
+
             mapPanel.Invalidate();
         }
 
@@ -387,6 +445,8 @@ namespace ultima_map_editor
                 mouseTileY - (e.Y / newTileSize);
 
             ClampViewPosition();
+
+            UpdateMinimapViewport();
 
             statusLabel.Text =
                 $"Map ({viewX_}, {viewY_}) - " +
@@ -455,6 +515,8 @@ namespace ultima_map_editor
 
                 ClampViewPosition();
 
+                UpdateMinimapViewport();
+
                 mapPanel.Invalidate();
             }
 
@@ -494,6 +556,37 @@ namespace ultima_map_editor
 
             statusLabel.Text =
                 $"Selected tile {tile} (0x{tile:X2})";
+        }
+
+        private void minimapPanel_NavigateRequested(
+    object? sender,
+    Controls.MinimapNavigateEventArgs e)
+        {
+            int visibleColumns =
+                Math.Max(
+                    1,
+                    mapPanel.ClientSize.Width /
+                    drawTileSize_);
+
+            int visibleRows =
+                Math.Max(
+                    1,
+                    mapPanel.ClientSize.Height /
+                    drawTileSize_);
+
+            viewX_ =
+                e.WorldX -
+                visibleColumns / 2;
+
+            viewY_ =
+                e.WorldY -
+                visibleRows / 2;
+
+            ClampViewPosition();
+
+            UpdateMinimapViewport();
+
+            mapPanel.Invalidate();
         }
     }
 }

@@ -107,6 +107,17 @@
             mapPanel.Dock = DockStyle.Fill;
             mapPanel.BackColor = Color.Black;
             //
+            // minimapPanel
+            //
+            minimapPanel = new Controls.WorldMinimapPanel();
+            minimapPanel.Size = new Size(258, 258);
+            minimapPanel.Anchor =
+                AnchorStyles.Top |
+                AnchorStyles.Right;
+            minimapPanel.NavigateRequested +=
+                minimapPanel_NavigateRequested;
+            mapPanel.Controls.Add(minimapPanel);
+            //
             // tilePalettePanel
             //
             tilePalettePanel = new Controls.TilePalettePanel();
