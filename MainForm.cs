@@ -46,6 +46,7 @@ namespace ultima_map_editor
 
         private enum GameType
         {
+            Ultima2,
             Ultima3,
             Ultima4
         }
@@ -77,12 +78,14 @@ namespace ultima_map_editor
 
             dialog.Title = "Open Ultima Map File";
             dialog.Filter =
-    "Ultima World Maps (WORLD.MAP;SOSARIA.ULT)|WORLD.MAP;SOSARIA.ULT|" +
+    "Ultima Maps (WORLD.MAP;SOSARIA.ULT;MAP*)|" +
+    "WORLD.MAP;SOSARIA.ULT;MAP*|" +
     "Ultima IV WORLD.MAP|WORLD.MAP|" +
     "Ultima III SOSARIA.ULT|SOSARIA.ULT|" +
+    "Ultima II Maps (MAP*)|MAP*|" +
     "All files (*.*)|*.*";
 
-            dialog.FileName = "WORLD.MAP";
+            //dialog.FileName = "WORLD.MAP";
 
             if (dialog.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -121,7 +124,17 @@ namespace ultima_map_editor
 
         private void UpdateWindowTitle()
         {
-            string title = "Ultima IV Map Editor";
+            string gameName =
+        currentGame_ switch
+        {
+            GameType.Ultima2 => "Ultima II",
+            GameType.Ultima3 => "Ultima III",
+            GameType.Ultima4 => "Ultima IV",
+            _ => "Ultima"
+        };
+
+            string title =
+                $"{gameName} Map Editor";
 
             if (!string.IsNullOrEmpty(worldMapFilename_))
             {
@@ -154,18 +167,34 @@ namespace ultima_map_editor
             string fileName =
         Path.GetFileName(filename);
 
+            long fileSize =
+                new FileInfo(filename).Length;
+
             if (fileName.Equals(
                 "SOSARIA.ULT",
                 StringComparison.OrdinalIgnoreCase))
             {
                 LoadUltima3Map(filename);
             }
-            else
+            else if (fileName.Equals(
+                "WORLD.MAP",
+                StringComparison.OrdinalIgnoreCase))
             {
                 LoadUltima4Map(filename);
             }
+            else if (fileSize == Ultima2WorldMap.MapDataSize)
+            {
+                LoadUltima2Map(filename);
+            }
+            else
+            {
+                throw new InvalidDataException(
+                    "The selected file is not a recognized " +
+                    "Ultima II, III, or IV map.");
+            }
 
-            worldMapFilename_ = filename;
+            worldMapFilename_ =
+                filename;
 
             viewX_ = 0;
             viewY_ = 0;
@@ -990,6 +1019,47 @@ namespace ultima_map_editor
                 default:
                     return false;
             }
+        }
+
+        private void LoadUltima2Map(string filename)
+        {
+            byte[] data =
+                File.ReadAllBytes(filename);
+
+            worldMap_ =
+                new Ultima2WorldMap(data);
+
+            currentGame_ =
+                GameType.Ultima2;
+
+            string directory =
+                Path.GetDirectoryName(filename)
+                ?? string.Empty;
+
+            string executableFilename =
+                Path.Combine(
+                    directory,
+                    "ULTIMAII.EXE");
+
+            if (!File.Exists(executableFilename))
+            {
+                throw new FileNotFoundException(
+                    "ULTIMAII.EXE was not found beside the map file.",
+                    executableFilename);
+            }
+
+            tileSet_?.Dispose();
+
+            tileSet_ =
+                new Ultima2TileSet(
+                    executableFilename);
+
+            tilePalettePanel.SetTileSet(
+                tileSet_);
+
+            minimapPanel.SetMap(
+                worldMap_,
+                tileSet_);
         }
 
         private void LoadUltima3Map(string filename)
