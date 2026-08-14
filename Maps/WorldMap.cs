@@ -1,0 +1,76 @@
+namespace ultima_map_editor.Maps;
+
+public sealed class WorldMap
+{
+    public const int Width = 256;
+    public const int Height = 256;
+
+    public const int ChunkSize = 32;
+    public const int ChunksWide = Width / ChunkSize;
+    public const int ChunksHigh = Height / ChunkSize;
+
+    private readonly byte[] tiles_;
+
+    public WorldMap(byte[] tiles)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+
+        if (tiles.Length != Width * Height)
+        {
+            throw new ArgumentException(
+                $"Expected {Width * Height} bytes, but received {tiles.Length}.",
+                nameof(tiles));
+        }
+
+        tiles_ = tiles;
+    }
+
+    public byte GetTile(int x, int y)
+    {
+        ValidateCoordinates(x, y);
+
+        return tiles_[GetIndex(x, y)];
+    }
+
+    public void SetTile(int x, int y, byte tile)
+    {
+        ValidateCoordinates(x, y);
+
+        tiles_[GetIndex(x, y)] = tile;
+    }
+
+    public byte[] ToArray()
+    {
+        return (byte[])tiles_.Clone();
+    }
+
+    private static int GetIndex(int x, int y)
+    {
+        int chunkX = x / ChunkSize;
+        int chunkY = y / ChunkSize;
+
+        int localX = x % ChunkSize;
+        int localY = y % ChunkSize;
+
+        int chunkIndex =
+            chunkY * ChunksWide +
+            chunkX;
+
+        int tileIndexWithinChunk =
+            localY * ChunkSize +
+            localX;
+
+        return
+            chunkIndex * ChunkSize * ChunkSize +
+            tileIndexWithinChunk;
+    }
+
+    private static void ValidateCoordinates(int x, int y)
+    {
+        if (x < 0 || x >= Width)
+            throw new ArgumentOutOfRangeException(nameof(x));
+
+        if (y < 0 || y >= Height)
+            throw new ArgumentOutOfRangeException(nameof(y));
+    }
+}

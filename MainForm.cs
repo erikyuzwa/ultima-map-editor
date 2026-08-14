@@ -1,0 +1,385 @@
+using ultima_map_editor.Maps;
+using ultima_map_editor.Graphics;
+
+namespace ultima_map_editor
+{
+    public partial class MainForm : Form
+    {
+        private WorldMap? worldMap_;
+        private Ultima4TileSet? tileSet_;
+
+        private string? worldMapFilename_;
+
+        private const int MinDrawTileSize = 16;
+        private const int MaxDrawTileSize = 128;
+        private const int ZoomStep = 8;
+
+        private int drawTileSize_ = 32;
+
+        private int viewX_;
+        private int viewY_;
+
+        private bool isPanning_;
+        private Point panStartMouse_;
+        private int panStartViewX_;
+        private int panStartViewY_;
+
+        public MainForm()
+        {
+            InitializeComponent();
+        }
+
+        private void openToolStripMenuItem_Click(
+        object sender,
+        EventArgs e)
+        {
+            using OpenFileDialog dialog = new();
+
+            dialog.Title = "Open Ultima IV WORLD.MAP";
+            dialog.Filter =
+                "Ultima IV World Map (WORLD.MAP)|WORLD.MAP|" +
+                "Map files (*.MAP)|*.MAP|" +
+                "All files (*.*)|*.*";
+
+            dialog.FileName = "WORLD.MAP";
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                LoadWorldMap(dialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    ex.Message,
+                    "Unable to Open Map",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadWorldMap(string filename)
+        {
+            worldMap_ = WorldMapFile.Load(filename);
+            worldMapFilename_ = filename;
+
+            LoadTileSet(filename);
+
+            viewX_ = 0;
+            viewY_ = 0;
+
+            Text = $"Ultima IV Map Editor - {Path.GetFileName(filename)}";
+
+            statusLabel.Text =
+                $"Loaded {Path.GetFileName(filename)} " +
+                $"({WorldMap.Width} x {WorldMap.Height})";
+
+            mapPanel.Invalidate();
+        }
+
+        private void LoadTileSet(string worldMapFilename)
+        {
+            string? directory =
+                Path.GetDirectoryName(worldMapFilename);
+
+            if (string.IsNullOrEmpty(directory))
+                return;
+
+            string shapesFilename =
+                Path.Combine(directory, "SHAPES.EGA");
+
+            if (!File.Exists(shapesFilename))
+            {
+                throw new FileNotFoundException(
+                    "SHAPES.EGA was not found in the same directory as WORLD.MAP.",
+                    shapesFilename);
+            }
+
+            tileSet_?.Dispose();
+
+            tileSet_ =
+                new Ultima4TileSet(shapesFilename);
+        }
+
+        private void mapPanel_Paint(
+            object? sender,
+            PaintEventArgs e)
+                {
+                    if (worldMap_ == null ||
+                        tileSet_ == null)
+                    {
+                        return;
+                    }
+
+                    e.Graphics.InterpolationMode =
+                        System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+
+                    e.Graphics.PixelOffsetMode =
+                        System.Drawing.Drawing2D.PixelOffsetMode.Half;
+
+                    DrawWorldMap(e.Graphics);
+        }
+
+        private void DrawWorldMap(System.Drawing.Graphics graphics)
+        {
+            if (worldMap_ == null ||
+                tileSet_ == null)
+            {
+                return;
+            }
+
+            int visibleColumns =
+                (mapPanel.ClientSize.Width / drawTileSize_) + 1;
+
+            int visibleRows =
+                (mapPanel.ClientSize.Height / drawTileSize_) + 1;
+
+            for (int screenY = 0;
+                 screenY < visibleRows;
+                 screenY++)
+            {
+                int mapY =
+                    viewY_ + screenY;
+
+                if (mapY >= WorldMap.Height)
+                    break;
+
+                for (int screenX = 0;
+                     screenX < visibleColumns;
+                     screenX++)
+                {
+                    int mapX =
+                        viewX_ + screenX;
+
+                    if (mapX >= WorldMap.Width)
+                        break;
+
+                    byte tileId =
+                        worldMap_.GetTile(mapX, mapY);
+
+                    Bitmap tile =
+                        tileSet_.GetTile(tileId);
+
+                    Rectangle destination =
+                        new(
+                            screenX * drawTileSize_,
+                            screenY * drawTileSize_,
+                            drawTileSize_,
+                            drawTileSize_);
+
+                    graphics.DrawImage(
+                        tile,
+                        destination,
+                        0,
+                        0,
+                        Ultima4TileSet.TileWidth,
+                        Ultima4TileSet.TileHeight,
+                        GraphicsUnit.Pixel);
+                }
+            }
+        }
+
+        protected override bool ProcessCmdKey(
+        ref Message msg,
+        Keys keyData)
+        {
+            if (worldMap_ == null)
+                return base.ProcessCmdKey(ref msg, keyData);
+
+            switch (keyData)
+            {
+                case Keys.Left:
+                    MoveView(-1, 0);
+                    return true;
+
+                case Keys.Right:
+                    MoveView(1, 0);
+                    return true;
+
+                case Keys.Up:
+                    MoveView(0, -1);
+                    return true;
+
+                case Keys.Down:
+                    MoveView(0, 1);
+                    return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void ClampViewPosition()
+        {
+            int visibleColumns =
+        Math.Max(
+            1,
+            mapPanel.ClientSize.Width / drawTileSize_);
+
+            int visibleRows =
+                Math.Max(
+                    1,
+                    mapPanel.ClientSize.Height / drawTileSize_);
+
+            int maxX =
+                Math.Max(
+                    0,
+                    WorldMap.Width - visibleColumns);
+
+            int maxY =
+                Math.Max(
+                    0,
+                    WorldMap.Height - visibleRows);
+
+            viewX_ =
+                Math.Clamp(viewX_, 0, maxX);
+
+            viewY_ =
+                Math.Clamp(viewY_, 0, maxY);
+        }
+
+        private void MoveView(int dx, int dy)
+        {
+            viewX_ += dx;
+            viewY_ += dy;
+
+            ClampViewPosition();
+
+            statusLabel.Text =
+                $"Map ({viewX_}, {viewY_})";
+
+            mapPanel.Invalidate();
+        }
+
+        private void mapPanel_Resize(
+            object? sender,
+            EventArgs e)
+        {
+            mapPanel.Invalidate();
+        }
+
+        private void mapPanel_MouseWheel(
+    object? sender,
+    MouseEventArgs e)
+        {
+            if (worldMap_ == null)
+                return;
+
+            int oldTileSize = drawTileSize_;
+
+            int newTileSize = e.Delta > 0
+        ? oldTileSize + ZoomStep
+        : oldTileSize - ZoomStep;
+
+            newTileSize = Math.Clamp(
+                newTileSize,
+                MinDrawTileSize,
+                MaxDrawTileSize);
+
+            if (newTileSize == oldTileSize)
+                return;
+
+            // Determine which world tile is underneath the mouse.
+            int mouseTileX =
+                viewX_ + (e.X / oldTileSize);
+
+            int mouseTileY =
+                viewY_ + (e.Y / oldTileSize);
+
+            drawTileSize_ = newTileSize;
+
+            // Keep that tile approximately underneath the mouse
+            // after changing the zoom.
+            viewX_ =
+                mouseTileX - (e.X / newTileSize);
+
+            viewY_ =
+                mouseTileY - (e.Y / newTileSize);
+
+            ClampViewPosition();
+
+            statusLabel.Text =
+                $"Map ({viewX_}, {viewY_}) - " +
+                $"Zoom {drawTileSize_}px";
+
+            mapPanel.Invalidate();
+        }
+
+        private void mapPanel_MouseDown(
+    object? sender,
+    MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Middle)
+                return;
+
+            isPanning_ = true;
+
+            panStartMouse_ = e.Location;
+
+            panStartViewX_ = viewX_;
+            panStartViewY_ = viewY_;
+
+            mapPanel.Cursor = Cursors.SizeAll;
+
+            mapPanel.Capture = true;
+        }
+
+        private void mapPanel_MouseMove(
+    object? sender,
+    MouseEventArgs e)
+        {
+            if (!isPanning_)
+                return;
+
+            int deltaPixelsX =
+                e.X - panStartMouse_.X;
+
+            int deltaPixelsY =
+                e.Y - panStartMouse_.Y;
+
+            int deltaTilesX =
+                deltaPixelsX / drawTileSize_;
+
+            int deltaTilesY =
+                deltaPixelsY / drawTileSize_;
+
+            // Dragging the map right means the viewport moves left.
+            viewX_ =
+                panStartViewX_ - deltaTilesX;
+
+            viewY_ =
+                panStartViewY_ - deltaTilesY;
+
+            ClampViewPosition();
+
+            statusLabel.Text =
+                $"Map ({viewX_}, {viewY_}) - " +
+                $"Zoom {drawTileSize_}px";
+
+            mapPanel.Invalidate();
+        }
+
+        private void mapPanel_MouseUp(
+    object? sender,
+    MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Middle)
+                return;
+
+            isPanning_ = false;
+
+            mapPanel.Cursor = Cursors.Default;
+
+            mapPanel.Capture = false;
+        }
+
+        private void exitToolStripMenuItem_Click(
+            object sender,
+            EventArgs e)
+        {
+            Close();
+        }
+    }
+}
