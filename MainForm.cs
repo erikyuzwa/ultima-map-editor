@@ -46,6 +46,7 @@ namespace ultima_map_editor
 
         private enum GameType
         {
+            Ultima1,
             Ultima2,
             Ultima3,
             Ultima4
@@ -78,11 +79,12 @@ namespace ultima_map_editor
 
             dialog.Title = "Open Ultima Map File";
             dialog.Filter =
-    "Ultima Maps (WORLD.MAP;SOSARIA.ULT;MAP*)|" +
-    "WORLD.MAP;SOSARIA.ULT;MAP*|" +
-    "Ultima IV WORLD.MAP|WORLD.MAP|" +
-    "Ultima III SOSARIA.ULT|SOSARIA.ULT|" +
+    "Ultima Maps (MAP.BIN;WORLD.MAP;SOSARIA.ULT;MAP*)|" +
+    "MAP.BIN;WORLD.MAP;SOSARIA.ULT;MAP*|" +
+    "Ultima I MAP.BIN|MAP.BIN|" +
     "Ultima II Maps (MAP*)|MAP*|" +
+    "Ultima III SOSARIA.ULT|SOSARIA.ULT|" +
+    "Ultima IV WORLD.MAP|WORLD.MAP|" +
     "All files (*.*)|*.*";
 
             //dialog.FileName = "WORLD.MAP";
@@ -171,6 +173,13 @@ namespace ultima_map_editor
                 new FileInfo(filename).Length;
 
             if (fileName.Equals(
+        "MAP.BIN",
+        StringComparison.OrdinalIgnoreCase) &&
+        fileSize == Ultima1WorldMap.MapDataSize)
+            {
+                LoadUltima1Map(filename);
+            }
+            else if (fileName.Equals(
                 "SOSARIA.ULT",
                 StringComparison.OrdinalIgnoreCase))
             {
@@ -1019,6 +1028,75 @@ namespace ultima_map_editor
                 default:
                     return false;
             }
+        }
+
+        private void LoadUltima1Map(string filename)
+        {
+            byte[] data =
+                File.ReadAllBytes(filename);
+
+            worldMap_ =
+                new Ultima1WorldMap(data);
+
+            currentGame_ =
+                GameType.Ultima1;
+
+            string directory =
+                Path.GetDirectoryName(filename)
+                ?? string.Empty;
+
+            string egaFilename =
+        Path.Combine(
+            directory,
+            "EGATILES.BIN");
+
+            string tandyFilename =
+                Path.Combine(
+                    directory,
+                    "T1KTILES.BIN");
+
+            string cgaFilename =
+                Path.Combine(
+                    directory,
+                    "CGATILES.BIN");
+
+            string tileFilename;
+
+            if (File.Exists(egaFilename))
+            {
+                tileFilename =
+                    egaFilename;
+            }
+            else if (File.Exists(tandyFilename))
+            {
+                tileFilename =
+                    tandyFilename;
+            }
+            else if (File.Exists(cgaFilename))
+            {
+                tileFilename =
+                    cgaFilename;
+            }
+            else
+            {
+                throw new FileNotFoundException(
+                    "Could not find EGATILES.BIN, " +
+                    "T1KTILES.BIN, or CGATILES.BIN " +
+                    "beside MAP.BIN.");
+            }
+
+            tileSet_?.Dispose();
+
+            tileSet_ =
+                new Ultima1TileSet(
+                    tileFilename);
+
+            tilePalettePanel.SetTileSet(
+                tileSet_);
+
+            minimapPanel.SetMap(
+                worldMap_,
+                tileSet_);
         }
 
         private void LoadUltima2Map(string filename)
