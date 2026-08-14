@@ -7,7 +7,7 @@ public sealed class TilePalettePanel : Panel
     private const int PaletteTileSize = 32;
     private const int Columns = 4;
 
-    private Ultima4TileSet? tileSet_;
+    private ITileSet? tileSet_;
 
     public byte SelectedTileId { get; private set; }
 
@@ -29,16 +29,20 @@ public sealed class TilePalettePanel : Panel
         MouseDown += TilePalettePanel_MouseDown;
     }
 
-    public void SetTileSet(Ultima4TileSet tileSet)
+    public void SetTileSet(ITileSet tileSet)
     {
         tileSet_ = tileSet;
 
         int rows =
-            (Ultima4TileSet.TileCount + Columns - 1) / Columns;
+            (tileSet.TileCount + Columns - 1) /
+            Columns;
 
-        AutoScrollMinSize = new Size(
-            Columns * PaletteTileSize,
-            rows * PaletteTileSize);
+        AutoScrollMinSize =
+            new Size(
+                Columns * PaletteTileSize,
+                rows * PaletteTileSize);
+
+        SelectedTileId = 0;
 
         Invalidate();
     }
@@ -60,7 +64,7 @@ public sealed class TilePalettePanel : Panel
             AutoScrollPosition;
 
         for (int tileIndex = 0;
-             tileIndex < Ultima4TileSet.TileCount;
+             tileIndex < tileSet_.TileCount;
              tileIndex++)
         {
             int column =
@@ -95,8 +99,8 @@ public sealed class TilePalettePanel : Panel
                 destination,
                 0,
                 0,
-                Ultima4TileSet.TileWidth,
-                Ultima4TileSet.TileHeight,
+                tileSet_.TileWidth,
+                tileSet_.TileHeight,
                 GraphicsUnit.Pixel);
 
             // Highlight the selected tile.
@@ -151,7 +155,7 @@ public sealed class TilePalettePanel : Panel
             row * Columns + column;
 
         if (tileIndex < 0 ||
-            tileIndex >= Ultima4TileSet.TileCount)
+            tileIndex >= tileSet_.TileCount)
         {
             return;
         }

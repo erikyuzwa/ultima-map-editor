@@ -1,14 +1,17 @@
-using ultima_map_editor.Maps;
-using ultima_map_editor.Graphics;
 using ultima_map_editor.Controls;
 using ultima_map_editor.Editing;
+using ultima_map_editor.Graphics;
+using ultima_map_editor.Maps;
+using Ultima4MapEditor.Graphics;
 
 namespace ultima_map_editor
 {
+
     public partial class MainForm : Form
     {
-        private WorldMap? worldMap_;
-        private Ultima4TileSet? tileSet_;
+
+        private IWorldMap? worldMap_;
+        private ITileSet? tileSet_;
 
         private Controls.TilePalettePanel tilePalettePanel;
 
@@ -41,6 +44,14 @@ namespace ultima_map_editor
         private bool isPainting_;
         private Point lastPaintedWorldTile_ = new(-1, -1);
 
+        private enum GameType
+        {
+            Ultima3,
+            Ultima4
+        }
+
+        private GameType? currentGame_;
+
         public MainForm()
         {
             InitializeComponent();
@@ -64,11 +75,12 @@ namespace ultima_map_editor
 
             using OpenFileDialog dialog = new();
 
-            dialog.Title = "Open Ultima IV WORLD.MAP";
+            dialog.Title = "Open Ultima Map File";
             dialog.Filter =
-                "Ultima IV World Map (WORLD.MAP)|WORLD.MAP|" +
-                "Map files (*.MAP)|*.MAP|" +
-                "All files (*.*)|*.*";
+    "Ultima World Maps (WORLD.MAP;SOSARIA.ULT)|WORLD.MAP;SOSARIA.ULT|" +
+    "Ultima IV WORLD.MAP|WORLD.MAP|" +
+    "Ultima III SOSARIA.ULT|SOSARIA.ULT|" +
+    "All files (*.*)|*.*";
 
             dialog.FileName = "WORLD.MAP";
 
@@ -139,23 +151,24 @@ namespace ultima_map_editor
 
         private void LoadWorldMap(string filename)
         {
-            worldMap_ = WorldMapFile.Load(filename);
-            worldMapFilename_ = filename;
+            string fileName =
+        Path.GetFileName(filename);
 
-            LoadTileSet(filename);
-
-            if (tileSet_ != null)
+            if (fileName.Equals(
+                "SOSARIA.ULT",
+                StringComparison.OrdinalIgnoreCase))
             {
-                minimapPanel.SetMap(
-                    worldMap_,
-                    tileSet_);
+                LoadUltima3Map(filename);
             }
+            else
+            {
+                LoadUltima4Map(filename);
+            }
+
+            worldMapFilename_ = filename;
 
             viewX_ = 0;
             viewY_ = 0;
-
-            ClampViewPosition();
-            UpdateMinimapViewport();
 
             undoStack_.Clear();
             redoStack_.Clear();
@@ -166,18 +179,13 @@ namespace ultima_map_editor
             UpdateDirtyFromHistory();
             UpdateUndoRedoState();
 
-            SetDirty(false);
+            ClampViewPosition();
+            UpdateMinimapViewport();
 
             saveToolStripMenuItem.Enabled = true;
             saveAsToolStripMenuItem.Enabled = true;
 
             UpdateWindowTitle();
-
-            //Text = $"Ultima IV Map Editor - {Path.GetFileName(filename)}";
-
-            statusLabel.Text =
-                $"Loaded {Path.GetFileName(filename)} " +
-                $"({WorldMap.Width} x {WorldMap.Height})";
 
             mapPanel.Invalidate();
         }
@@ -237,16 +245,15 @@ namespace ultima_map_editor
                         CreateBackup(filename);
                 }
 
-                WorldMapFile.Save(
-                    worldMap_,
-                    filename);
+                File.WriteAllBytes(
+            filename,
+            worldMap_.ToArray());
 
                 worldMapFilename_ =
                     filename;
 
-                SetDirty(false);
-
-                savedHistoryPosition_ = historyPosition_;
+                savedHistoryPosition_ =
+                    historyPosition_;
 
                 UpdateDirtyFromHistory();
 
@@ -263,6 +270,7 @@ namespace ultima_map_editor
 
                 statusLabel.Text =
                     message;
+
 
                 return true;
             }
@@ -368,7 +376,7 @@ namespace ultima_map_editor
                 int mapY =
                     viewY_ + screenY;
 
-                if (mapY >= WorldMap.Height)
+                if (mapY >= worldMap_.Height)
                     break;
 
                 for (int screenX = 0;
@@ -378,7 +386,7 @@ namespace ultima_map_editor
                     int mapX =
                         viewX_ + screenX;
 
-                    if (mapX >= WorldMap.Width)
+                    if (mapX >= worldMap_.Width)
                         break;
 
                     byte tileId =
@@ -399,8 +407,8 @@ namespace ultima_map_editor
                         destination,
                         0,
                         0,
-                        Ultima4TileSet.TileWidth,
-                        Ultima4TileSet.TileHeight,
+                        tileSet_.TileWidth,
+                        tileSet_.TileHeight,
                         GraphicsUnit.Pixel);
                 }
             }
@@ -450,12 +458,12 @@ namespace ultima_map_editor
             int maxX =
                 Math.Max(
                     0,
-                    WorldMap.Width - visibleColumns);
+                    worldMap_.Width - visibleColumns);
 
             int maxY =
                 Math.Max(
                     0,
-                    WorldMap.Height - visibleRows);
+                    worldMap_.Height - visibleRows);
 
             viewX_ =
                 Math.Clamp(viewX_, 0, maxX);
@@ -497,9 +505,9 @@ namespace ultima_map_editor
                 viewY_ + screenTileY;
 
             if (worldX < 0 ||
-                worldX >= WorldMap.Width ||
+                worldX >= worldMap_.Width ||
                 worldY < 0 ||
-                worldY >= WorldMap.Height)
+                worldY >= worldMap_.Height)
             {
                 return;
             }
@@ -585,9 +593,9 @@ namespace ultima_map_editor
                 viewY_ + screenTileY;
 
             if (worldX < 0 ||
-                worldX >= WorldMap.Width ||
+                worldX >= worldMap_.Width ||
                 worldY < 0 ||
-                worldY >= WorldMap.Height)
+                worldY >= worldMap_.Height)
             {
                 statusLabel.Text = string.Empty;
                 return;
@@ -982,6 +990,85 @@ namespace ultima_map_editor
                 default:
                     return false;
             }
+        }
+
+        private void LoadUltima3Map(string filename)
+        {
+            byte[] data =
+                File.ReadAllBytes(filename);
+
+            worldMap_ =
+                new Ultima3WorldMap(data);
+
+            currentGame_ =
+                GameType.Ultima3;
+
+            string directory =
+                Path.GetDirectoryName(filename)
+                ?? string.Empty;
+
+            string shapesFilename =
+                Path.Combine(
+                    directory,
+                    "SHAPES.ULT");
+
+            if (!File.Exists(shapesFilename))
+            {
+                throw new FileNotFoundException(
+                    "SHAPES.ULT was not found beside SOSARIA.ULT.",
+                    shapesFilename);
+            }
+
+            tileSet_?.Dispose();
+
+            tileSet_ =
+                new Ultima3TileSet(
+                    shapesFilename);
+
+            tilePalettePanel.SetTileSet(
+                tileSet_);
+
+            minimapPanel.SetMap(
+                worldMap_,
+                tileSet_);
+        }
+
+        private void LoadUltima4Map(string filename)
+        {
+            worldMap_ =
+                Ultima4WorldMapFile.Load(filename);
+
+            currentGame_ =
+                GameType.Ultima4;
+
+            string directory =
+                Path.GetDirectoryName(filename)
+                ?? string.Empty;
+
+            string shapesFilename =
+                Path.Combine(
+                    directory,
+                    "SHAPES.EGA");
+
+            if (!File.Exists(shapesFilename))
+            {
+                throw new FileNotFoundException(
+                    "SHAPES.EGA was not found beside WORLD.MAP.",
+                    shapesFilename);
+            }
+
+            tileSet_?.Dispose();
+
+            tileSet_ =
+                new Ultima4TileSet(
+                    shapesFilename);
+
+            tilePalettePanel.SetTileSet(
+                tileSet_);
+
+            minimapPanel.SetMap(
+                worldMap_,
+                tileSet_);
         }
     }
 }

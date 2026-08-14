@@ -1,9 +1,9 @@
 namespace ultima_map_editor.Maps;
 
-public static class WorldMapFile
+public static class Ultima4WorldMapFile
 {
     public const int ExpectedFileSize =
-        WorldMap.Width * WorldMap.Height;
+        WorldMap.MapWidth * WorldMap.MapHeight;
 
     public static WorldMap Load(string filename)
     {

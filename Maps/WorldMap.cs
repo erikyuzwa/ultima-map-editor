@@ -1,13 +1,16 @@
 namespace ultima_map_editor.Maps;
 
-public sealed class WorldMap
+public sealed class WorldMap : IWorldMap
 {
-    public const int Width = 256;
-    public const int Height = 256;
+    public const int MapWidth = 256;
+    public const int MapHeight = 256;
+
+    public int Width => MapWidth;
+    public int Height => MapHeight;
 
     public const int ChunkSize = 32;
-    public const int ChunksWide = Width / ChunkSize;
-    public const int ChunksHigh = Height / ChunkSize;
+    public const int ChunksWide = MapWidth / ChunkSize;
+    public const int ChunksHigh = MapHeight / ChunkSize;
 
     private readonly byte[] tiles_;
 
@@ -67,10 +70,10 @@ public sealed class WorldMap
 
     private static void ValidateCoordinates(int x, int y)
     {
-        if (x < 0 || x >= Width)
+        if (x < 0 || x >= MapWidth)
             throw new ArgumentOutOfRangeException(nameof(x));
 
-        if (y < 0 || y >= Height)
+        if (y < 0 || y >= MapHeight)
             throw new ArgumentOutOfRangeException(nameof(y));
     }
 }

@@ -3,18 +3,22 @@ using System.Drawing.Imaging;
 
 namespace ultima_map_editor.Graphics;
 
-public sealed class Ultima4TileSet : IDisposable
+public sealed class Ultima4TileSet : ITileSet
 {
-    public const int TileWidth = 16;
-    public const int TileHeight = 16;
-    public const int TileCount = 256;
+    public const int TileCountValue = 256;
+    public const int TileWidthValue = 16;
+    public const int TileHeightValue = 16;
+
+    public int TileWidth => 16;
+    public int TileHeight => 16;
+    public int TileCount => 256;
 
     private const int BytesPerRow = 8;
     private const int BytesPerTile =
-        TileHeight * BytesPerRow;
+        TileHeightValue * BytesPerRow;
 
     private readonly Bitmap[] tiles_ =
-        new Bitmap[TileCount];
+        new Bitmap[TileCountValue];
 
     public Ultima4TileSet(string filename)
     {
@@ -54,14 +58,14 @@ public sealed class Ultima4TileSet : IDisposable
         int tileIndex)
     {
         Bitmap bitmap = new(
-            TileWidth,
-            TileHeight,
+            TileWidthValue,
+            TileHeightValue,
             PixelFormat.Format32bppArgb);
 
         int tileOffset =
             tileIndex * BytesPerTile;
 
-        for (int y = 0; y < TileHeight; y++)
+        for (int y = 0; y < TileHeightValue; y++)
         {
             int rowOffset =
                 tileOffset +

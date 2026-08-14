@@ -6,14 +6,13 @@ namespace ultima_map_editor.Controls;
 
 public sealed class WorldMinimapPanel : Panel
 {
-    private WorldMap? worldMap_;
-    private Ultima4TileSet? tileSet_;
+    private IWorldMap? worldMap_;
+    private ITileSet? tileSet_;
     private Bitmap? minimapBitmap_;
 
     private Rectangle viewportWorldRect_;
 
-    private readonly Color[] tileColors_ =
-    new Color[Ultima4TileSet.TileCount];
+    private Color[] tileColors_;
 
     public event EventHandler<MinimapNavigateEventArgs>? NavigateRequested;
 
@@ -35,11 +34,14 @@ public sealed class WorldMinimapPanel : Panel
     }
 
     public void SetMap(
-        WorldMap worldMap,
-        Ultima4TileSet tileSet)
+        IWorldMap worldMap,
+    ITileSet tileSet)
     {
         worldMap_ = worldMap;
         tileSet_ = tileSet;
+
+        tileColors_ =
+        new Color[tileSet_.TileCount];
 
         BuildTileColorTable();
         BuildMinimap();
@@ -63,20 +65,23 @@ public sealed class WorldMinimapPanel : Panel
     {
         minimapBitmap_?.Dispose();
 
+        if (worldMap_ == null)
+        {
+            minimapBitmap_ = null;
+            return;
+        }
+
         minimapBitmap_ =
             new Bitmap(
-                WorldMap.Width,
-                WorldMap.Height);
-
-        if (worldMap_ == null)
-            return;
+                worldMap_.Width,
+                worldMap_.Height);
 
         for (int y = 0;
-             y < WorldMap.Height;
+             y < worldMap_.Height;
              y++)
         {
             for (int x = 0;
-                 x < WorldMap.Width;
+                 x < worldMap_.Width;
                  x++)
             {
                 minimapBitmap_.SetPixel(
@@ -93,7 +98,7 @@ public sealed class WorldMinimapPanel : Panel
             return;
 
         for (int tileId = 0;
-             tileId < Ultima4TileSet.TileCount;
+             tileId < tileSet_.TileCount;
              tileId++)
         {
             Bitmap tile =
@@ -112,6 +117,9 @@ public sealed class WorldMinimapPanel : Panel
         byte tileId =
             worldMap_.GetTile(worldX, worldY);
 
+        if (tileId >= tileColors_.Length)
+            return Color.Black;
+
         return tileColors_[tileId];
     }
 
@@ -125,9 +133,9 @@ public sealed class WorldMinimapPanel : Panel
         }
 
         if (worldX < 0 ||
-            worldX >= WorldMap.Width ||
+            worldX >= worldMap_.Width ||
             worldY < 0 ||
-            worldY >= WorldMap.Height)
+            worldY >= worldMap_.Height)
         {
             return;
         }
@@ -140,8 +148,8 @@ public sealed class WorldMinimapPanel : Panel
 
         Color color =
             tile.GetPixel(
-                Ultima4TileSet.TileWidth / 2,
-                Ultima4TileSet.TileHeight / 2);
+                tileSet_.TileWidth / 2,
+                tileSet_.TileHeight / 2);
 
         minimapBitmap_.SetPixel(
             worldX,
@@ -216,11 +224,11 @@ public sealed class WorldMinimapPanel : Panel
     {
         float scaleX =
             ClientSize.Width /
-            (float)WorldMap.Width;
+            (float)worldMap_.Width;
 
         float scaleY =
             ClientSize.Height /
-            (float)WorldMap.Height;
+            (float)worldMap_.Height;
 
         Rectangle viewportRect =
             new(
@@ -270,25 +278,25 @@ public sealed class WorldMinimapPanel : Panel
             (int)(
                 location.X /
                 (float)ClientSize.Width *
-                WorldMap.Width);
+                worldMap_.Width);
 
         int worldY =
             (int)(
                 location.Y /
                 (float)ClientSize.Height *
-                WorldMap.Height);
+                worldMap_.Height);
 
         worldX =
             Math.Clamp(
                 worldX,
                 0,
-                WorldMap.Width - 1);
+                worldMap_.Width - 1);
 
         worldY =
             Math.Clamp(
                 worldY,
                 0,
-                WorldMap.Height - 1);
+                worldMap_.Height - 1);
 
         NavigateRequested?.Invoke(
             this,
