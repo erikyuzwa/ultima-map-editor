@@ -274,6 +274,15 @@ public sealed class WorldMinimapPanel : Panel
 
     private void Navigate(Point location)
     {
+        if (worldMap_ == null)
+            return;
+
+        if (ClientSize.Width <= 0 ||
+            ClientSize.Height <= 0)
+        {
+            return;
+        }
+
         int worldX =
             (int)(
                 location.X /

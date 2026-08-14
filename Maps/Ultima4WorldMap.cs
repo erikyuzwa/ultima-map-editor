@@ -1,6 +1,6 @@
 namespace ultima_map_editor.Maps;
 
-public sealed class WorldMap : IWorldMap
+public sealed class Ultima4WorldMap : IWorldMap
 {
     public const int MapWidth = 256;
     public const int MapHeight = 256;
@@ -14,7 +14,7 @@ public sealed class WorldMap : IWorldMap
 
     private readonly byte[] tiles_;
 
-    public WorldMap(byte[] tiles)
+    public Ultima4WorldMap(byte[] tiles)
     {
         ArgumentNullException.ThrowIfNull(tiles);
 

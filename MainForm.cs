@@ -66,6 +66,7 @@ namespace ultima_map_editor
             undoToolStripMenuItem.Enabled = false;
 
             PositionMinimap();
+            SetMapControlsEnabled(false);
         }
 
         private void openToolStripMenuItem_Click(
@@ -220,8 +221,10 @@ namespace ultima_map_editor
             ClampViewPosition();
             UpdateMinimapViewport();
 
-            saveToolStripMenuItem.Enabled = true;
-            saveAsToolStripMenuItem.Enabled = true;
+            SetMapControlsEnabled(true);
+
+            //saveToolStripMenuItem.Enabled = true;
+            //saveAsToolStripMenuItem.Enabled = true;
 
             UpdateWindowTitle();
 
@@ -1217,6 +1220,26 @@ namespace ultima_map_editor
             minimapPanel.SetMap(
                 worldMap_,
                 tileSet_);
+        }
+
+        private void SetMapControlsEnabled(bool enabled)
+        {
+            mapPanel.Enabled = enabled;
+            tileSidebarPanel.Enabled = enabled;
+            minimapPanel.Enabled = enabled;
+
+            saveToolStripMenuItem.Enabled = enabled;
+            saveAsToolStripMenuItem.Enabled = enabled;
+
+            if (!enabled)
+            {
+                undoToolStripMenuItem.Enabled = false;
+                redoToolStripMenuItem.Enabled = false;
+            }
+            else
+            {
+                UpdateUndoRedoState();
+            }
         }
     }
 }

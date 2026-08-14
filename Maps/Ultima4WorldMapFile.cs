@@ -3,9 +3,9 @@ namespace ultima_map_editor.Maps;
 public static class Ultima4WorldMapFile
 {
     public const int ExpectedFileSize =
-        WorldMap.MapWidth * WorldMap.MapHeight;
+        Ultima4WorldMap.MapWidth * Ultima4WorldMap.MapHeight;
 
-    public static WorldMap Load(string filename)
+    public static Ultima4WorldMap Load(string filename)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filename);
 
@@ -18,11 +18,11 @@ public static class Ultima4WorldMapFile
                 $"WORLD.MAP should be {ExpectedFileSize:N0} bytes.");
         }
 
-        return new WorldMap(data);
+        return new Ultima4WorldMap(data);
     }
 
     public static void Save(
-    WorldMap worldMap,
+    Ultima4WorldMap worldMap,
     string filename)
     {
         ArgumentNullException.ThrowIfNull(worldMap);
