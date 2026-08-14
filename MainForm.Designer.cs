@@ -103,8 +103,42 @@
             mapPanel.MouseDown += mapPanel_MouseDown;
             mapPanel.MouseMove += mapPanel_MouseMove;
             mapPanel.MouseUp += mapPanel_MouseUp;
+            mapPanel.MouseLeave += mapPanel_MouseLeave;
             mapPanel.Dock = DockStyle.Fill;
             mapPanel.BackColor = Color.Black;
+            //
+            // tilePalettePanel
+            //
+            tilePalettePanel = new Controls.TilePalettePanel();
+            tilePalettePanel.Dock = DockStyle.Left;
+            tilePalettePanel.Width = 150;
+            tilePalettePanel.BorderStyle = BorderStyle.FixedSingle;
+            tilePalettePanel.SelectedTileChanged +=
+                tilePalettePanel_SelectedTileChanged;
+            //
+            // tileSidebarPanel
+            //
+            tileSidebarPanel = new Panel();
+            tileSidebarPanel.Dock = DockStyle.Left;
+            tileSidebarPanel.Width = 150;
+
+            selectedTileLabel = new Label();
+            selectedTileLabel.Dock = DockStyle.Top;
+            selectedTileLabel.Height = 28;
+            selectedTileLabel.TextAlign =
+                ContentAlignment.MiddleCenter;
+
+            selectedTileLabel.Text =
+                "Tile: 0 (0x00)";
+
+            tilePalettePanel.Dock =
+                DockStyle.Fill;
+
+            tileSidebarPanel.Controls.Add(
+                tilePalettePanel);
+
+            tileSidebarPanel.Controls.Add(
+                selectedTileLabel);
             // 
             // MainForm
             // 
@@ -112,6 +146,7 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(923, 538);
             Controls.Add(mapPanel);
+            Controls.Add(tileSidebarPanel);
             Controls.Add(statusStrip1);
             Controls.Add(menuStrip1);
             MainMenuStrip = menuStrip1;
@@ -135,5 +170,8 @@
         private ToolStripMenuItem exitToolStripMenuItem;
         private Controls.MapPanel mapPanel;
         private ToolStripStatusLabel statusLabel;
+
+        private Panel tileSidebarPanel;
+        private Label selectedTileLabel;
     }
 }

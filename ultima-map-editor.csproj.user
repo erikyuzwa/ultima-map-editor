@@ -4,6 +4,9 @@
     <Compile Update="Controls\MapPanel.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Update="Controls\TilePalettePanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>

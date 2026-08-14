@@ -1,5 +1,6 @@
 using ultima_map_editor.Maps;
 using ultima_map_editor.Graphics;
+using ultima_map_editor.Controls;
 
 namespace ultima_map_editor
 {
@@ -7,6 +8,8 @@ namespace ultima_map_editor
     {
         private WorldMap? worldMap_;
         private Ultima4TileSet? tileSet_;
+
+        private Controls.TilePalettePanel tilePalettePanel;
 
         private string? worldMapFilename_;
 
@@ -102,6 +105,8 @@ namespace ultima_map_editor
 
             tileSet_ =
                 new Ultima4TileSet(shapesFilename);
+
+            tilePalettePanel.SetTileSet(tileSet_);
         }
 
         private void mapPanel_Paint(
@@ -253,6 +258,89 @@ namespace ultima_map_editor
             mapPanel.Invalidate();
         }
 
+        private void PaintWorldTile(Point mousePosition)
+        {
+            if (worldMap_ == null)
+                return;
+
+            int screenTileX =
+                mousePosition.X / drawTileSize_;
+
+            int screenTileY =
+                mousePosition.Y / drawTileSize_;
+
+            int worldX =
+                viewX_ + screenTileX;
+
+            int worldY =
+                viewY_ + screenTileY;
+
+            if (worldX < 0 ||
+                worldX >= WorldMap.Width ||
+                worldY < 0 ||
+                worldY >= WorldMap.Height)
+            {
+                return;
+            }
+
+            byte tileId =
+                tilePalettePanel.SelectedTileId;
+
+            worldMap_.SetTile(
+                worldX,
+                worldY,
+                tileId);
+
+            statusLabel.Text =
+                $"Tile ({worldX}, {worldY}) = " +
+                $"{tileId} (0x{tileId:X2})";
+
+            mapPanel.Invalidate();
+        }
+
+        private void UpdateMouseCoordinates(Point mousePosition)
+        {
+            if (worldMap_ == null)
+                return;
+
+            int screenTileX =
+                mousePosition.X / drawTileSize_;
+
+            int screenTileY =
+                mousePosition.Y / drawTileSize_;
+
+            int worldX =
+                viewX_ + screenTileX;
+
+            int worldY =
+                viewY_ + screenTileY;
+
+            if (worldX < 0 ||
+                worldX >= WorldMap.Width ||
+                worldY < 0 ||
+                worldY >= WorldMap.Height)
+            {
+                statusLabel.Text = string.Empty;
+                return;
+            }
+
+            byte tileId =
+                worldMap_.GetTile(worldX, worldY);
+
+            statusLabel.Text =
+                $"World: ({worldX}, {worldY})  " +
+                $"Tile: {tileId} (0x{tileId:X2})  " +
+                $"Zoom: {drawTileSize_}px";
+        }
+
+        private void mapPanel_MouseLeave(
+    object? sender,
+    EventArgs e)
+        {
+            if (!isPanning_)
+                statusLabel.Text = string.Empty;
+        }
+
         private void mapPanel_Resize(
             object? sender,
             EventArgs e)
@@ -311,54 +399,66 @@ namespace ultima_map_editor
     object? sender,
     MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Middle)
+            if (worldMap_ == null)
                 return;
 
-            isPanning_ = true;
+            // Paint map tile.
+            if (e.Button == MouseButtons.Left)
+            {
+                PaintWorldTile(e.Location);
+                return;
+            }
 
-            panStartMouse_ = e.Location;
+            // Begin panning.
+            if (e.Button == MouseButtons.Middle)
+            {
+                isPanning_ = true;
 
-            panStartViewX_ = viewX_;
-            panStartViewY_ = viewY_;
+                panStartMouse_ = e.Location;
+                panStartViewX_ = viewX_;
+                panStartViewY_ = viewY_;
 
-            mapPanel.Cursor = Cursors.SizeAll;
+                mapPanel.Cursor =
+                    Cursors.SizeAll;
 
-            mapPanel.Capture = true;
+                mapPanel.Capture = true;
+            }
         }
 
         private void mapPanel_MouseMove(
     object? sender,
     MouseEventArgs e)
         {
-            if (!isPanning_)
+            if (worldMap_ == null)
                 return;
 
-            int deltaPixelsX =
-                e.X - panStartMouse_.X;
+            // Handle middle-mouse panning.
+            if (isPanning_)
+            {
+                int deltaPixelsX =
+                    e.X - panStartMouse_.X;
 
-            int deltaPixelsY =
-                e.Y - panStartMouse_.Y;
+                int deltaPixelsY =
+                    e.Y - panStartMouse_.Y;
 
-            int deltaTilesX =
-                deltaPixelsX / drawTileSize_;
+                int deltaTilesX =
+                    deltaPixelsX / drawTileSize_;
 
-            int deltaTilesY =
-                deltaPixelsY / drawTileSize_;
+                int deltaTilesY =
+                    deltaPixelsY / drawTileSize_;
 
-            // Dragging the map right means the viewport moves left.
-            viewX_ =
-                panStartViewX_ - deltaTilesX;
+                viewX_ =
+                    panStartViewX_ - deltaTilesX;
 
-            viewY_ =
-                panStartViewY_ - deltaTilesY;
+                viewY_ =
+                    panStartViewY_ - deltaTilesY;
 
-            ClampViewPosition();
+                ClampViewPosition();
 
-            statusLabel.Text =
-                $"Map ({viewX_}, {viewY_}) - " +
-                $"Zoom {drawTileSize_}px";
+                mapPanel.Invalidate();
+            }
 
-            mapPanel.Invalidate();
+            UpdateMouseCoordinates(e.Location);
         }
 
         private void mapPanel_MouseUp(
@@ -380,6 +480,20 @@ namespace ultima_map_editor
             EventArgs e)
         {
             Close();
+        }
+
+        private void tilePalettePanel_SelectedTileChanged(
+    object? sender,
+    EventArgs e)
+        {
+            byte tile =
+                tilePalettePanel.SelectedTileId;
+
+            selectedTileLabel.Text =
+                $"Tile: {tile} (0x{tile:X2})";
+
+            statusLabel.Text =
+                $"Selected tile {tile} (0x{tile:X2})";
         }
     }
 }
