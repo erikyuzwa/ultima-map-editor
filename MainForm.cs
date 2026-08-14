@@ -1,7 +1,9 @@
+using ultima_map_editor.Common;
 using ultima_map_editor.Controls;
 using ultima_map_editor.Editing;
 using ultima_map_editor.Graphics;
 using ultima_map_editor.Maps;
+using ultima_party_editor;
 using Ultima4MapEditor.Graphics;
 
 namespace ultima_map_editor
@@ -58,6 +60,8 @@ namespace ultima_map_editor
         {
             InitializeComponent();
 
+            Text = $"Ultima Map Editor (Version {AppVersion.Version})";
+
             FormClosing += MainForm_FormClosing;
 
             saveToolStripMenuItem.Enabled = false;
@@ -88,7 +92,6 @@ namespace ultima_map_editor
     "Ultima IV WORLD.MAP|WORLD.MAP|" +
     "All files (*.*)|*.*";
 
-            //dialog.FileName = "WORLD.MAP";
 
             if (dialog.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -128,13 +131,14 @@ namespace ultima_map_editor
         private void UpdateWindowTitle()
         {
             string gameName =
-        currentGame_ switch
-        {
-            GameType.Ultima2 => "Ultima II",
-            GameType.Ultima3 => "Ultima III",
-            GameType.Ultima4 => "Ultima IV",
-            _ => "Ultima"
-        };
+                currentGame_ switch
+                {
+                    GameType.Ultima1 => "Ultima I",
+                    GameType.Ultima2 => "Ultima II",
+                    GameType.Ultima3 => "Ultima III",
+                    GameType.Ultima4 => "Ultima IV",
+                    _ => "Ultima"
+                };
 
             string title =
                 $"{gameName} Map Editor";
@@ -380,20 +384,20 @@ namespace ultima_map_editor
         private void mapPanel_Paint(
             object? sender,
             PaintEventArgs e)
-                {
-                    if (worldMap_ == null ||
-                        tileSet_ == null)
-                    {
-                        return;
-                    }
+        {
+            if (worldMap_ == null ||
+                tileSet_ == null)
+            {
+                return;
+            }
 
-                    e.Graphics.InterpolationMode =
-                        System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+            e.Graphics.InterpolationMode =
+                System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
 
-                    e.Graphics.PixelOffsetMode =
-                        System.Drawing.Drawing2D.PixelOffsetMode.Half;
+            e.Graphics.PixelOffsetMode =
+                System.Drawing.Drawing2D.PixelOffsetMode.Half;
 
-                    DrawWorldMap(e.Graphics);
+            DrawWorldMap(e.Graphics);
         }
 
         private void DrawWorldMap(System.Drawing.Graphics graphics)
@@ -1240,6 +1244,14 @@ namespace ultima_map_editor
             {
                 UpdateUndoRedoState();
             }
+        }
+
+        private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using var dialog = new AboutForm();
+
+            dialog.ShowDialog(
+                this);
         }
     }
 }

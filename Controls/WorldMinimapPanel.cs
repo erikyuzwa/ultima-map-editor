@@ -260,6 +260,8 @@ public sealed class WorldMinimapPanel : Panel
         object? sender,
         MouseEventArgs e)
     {
+        if (worldMap_ == null) return;
+
         if (e.Button == MouseButtons.Left)
             Navigate(e.Location);
     }
@@ -268,6 +270,8 @@ public sealed class WorldMinimapPanel : Panel
         object? sender,
         MouseEventArgs e)
     {
+        if (worldMap_ == null) return;
+
         if ((e.Button & MouseButtons.Left) != 0)
             Navigate(e.Location);
     }
