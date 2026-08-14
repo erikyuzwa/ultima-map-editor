@@ -38,6 +38,9 @@ namespace ultima_map_editor
         private int historyPosition_;
         private int savedHistoryPosition_;
 
+        private bool isPainting_;
+        private Point lastPaintedWorldTile_ = new(-1, -1);
+
         public MainForm()
         {
             InitializeComponent();
@@ -501,6 +504,17 @@ namespace ultima_map_editor
                 return;
             }
 
+            Point worldTile =
+        new(worldX, worldY);
+
+            // Avoid repeatedly processing the same tile
+            // during one mouse drag.
+            if (worldTile == lastPaintedWorldTile_)
+                return;
+
+            lastPaintedWorldTile_ =
+                worldTile;
+
             byte newTileId =
                 tilePalettePanel.SelectedTileId;
 
@@ -526,7 +540,7 @@ namespace ultima_map_editor
             // A new edit invalidates redo history.
             redoStack_.Clear();
 
-            SetDirty(true);
+            //SetDirty(true);
             historyPosition_++;
 
             UpdateDirtyFromHistory();
@@ -763,7 +777,12 @@ namespace ultima_map_editor
             // Paint map tile.
             if (e.Button == MouseButtons.Left)
             {
+                isPainting_ = true;
+                lastPaintedWorldTile_ = new Point(-1, -1);
+
                 PaintWorldTile(e.Location);
+
+                mapPanel.Capture = true;
                 return;
             }
 
@@ -817,6 +836,11 @@ namespace ultima_map_editor
 
                 mapPanel.Invalidate();
             }
+            else if (isPainting_ &&
+             (e.Button & MouseButtons.Left) != 0)
+            {
+                PaintWorldTile(e.Location);
+            }
 
             UpdateMouseCoordinates(e.Location);
         }
@@ -825,14 +849,22 @@ namespace ultima_map_editor
     object? sender,
     MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Middle)
+            if (e.Button == MouseButtons.Left)
+            {
+                isPainting_ = false;
+                lastPaintedWorldTile_ = new Point(-1, -1);
+
+                mapPanel.Capture = false;
                 return;
+            }
 
-            isPanning_ = false;
+            if (e.Button == MouseButtons.Middle)
+            {
+                isPanning_ = false;
 
-            mapPanel.Cursor = Cursors.Default;
-
-            mapPanel.Capture = false;
+                mapPanel.Cursor = Cursors.Default;
+                mapPanel.Capture = false;
+            }
         }
 
         private void exitToolStripMenuItem_Click(
